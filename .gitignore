@@ -1,0 +1,43 @@
+# build output (CMake out-of-tree dirs, any name)
+build*/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+Testing/
+
+# compiled artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# Rust / Java
+target/
+*.class
+*.jar
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# shared-memory leftovers and logs
+*.shm
+*.log
+varled-*.txt
+varled-*.md.snap
+
+# editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
