@@ -131,6 +131,9 @@ static int reclaim_exclusive(VarLed *v, uint64_t *freed) {
 
 static int bind_handle(void *base, size_t size, const char *name, const VLShmId *id, VarLed **out) {
     VLHeader *h = base;
+    if (((uintptr_t)base & 63) != 0) {           /* every atomic in the region assumes a 64-byte-aligned base: check before touching any */
+        vl_shm_unmap(base, size); return VL_ERR_MAP;
+    }
     uint32_t pid = vl_pid();
     int slot = claim_slot(h, vl_my_token());
     if (slot < 0) { vl_shm_unmap(base, size); return VL_ERR_FULL; }

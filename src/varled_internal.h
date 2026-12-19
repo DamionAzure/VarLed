@@ -92,11 +92,37 @@ _Static_assert(sizeof(VLHeader) <= VL_HEADER_BYTES, "header fits one page");
 #define VL_NAME_BUCKETS 131072u                 /* power of two, 2x the address count: load <= 0.5 */
 #define VL_NAME_LONG_MAX 4096                   /* longest accepted variable name */
 #define VL_ARENA_OFF   (VL_NAMES_OFF + (size_t)VL_NAME_BUCKETS * 16)
+_Static_assert(VL_SLOTS_OFF % 64 == 0 && VL_DIRTY_OFF % 64 == 0 && VL_NAMES_OFF % 64 == 0 && VL_ARENA_OFF % 64 == 0,
+               "every shared section starts on a cache line (and so is naturally aligned for its atomics)");
 
 /* Name table (open addressing, insert-only). Full text of long names lives in the chunk arena;
  * `head` != 0 marks the entry live and is stored last, with release, after hash and len. */
 typedef struct { uint64_t hash; uint32_t len; _Atomic uint32_t head; } VLNameEnt;
 _Static_assert(sizeof(VLNameEnt) == 16, "name entry is 16 bytes");
+
+/* ── Atomic guarantees for memory shared between processes ─────────────────────────────────────
+ * C11 lets a compiler implement an atomic with a hidden lock when the hardware has no such
+ * instruction. That lock would live in each process, not in the shared region, so two processes
+ * would no longer exclude each other: silent corruption. Refuse to compile unless every atomic
+ * width VarLed puts in shared memory is always lock-free (2 = always), and unless each is stored
+ * at a naturally aligned offset (a split atomic is not atomic on any target). */
+#if defined(_MSC_VER) && !defined(__clang__)
+/* MSVC: its <stdatomic.h> does not report ATOMIC_*_LOCK_FREE == 2 (a real VarLed build was refused by the
+ * macro check), so check the architecture instead. With /experimental:c11atomics (set in CMakeLists.txt)
+ * atomics up to 8 bytes compile to _Interlocked* operations, which are lock-free on x64 and ARM64. */
+#  if !(defined(_M_X64) || defined(_M_ARM64) || defined(_M_ARM64EC))
+#    error "VarLed needs always-lock-free 64-bit atomics: build for x64 or ARM64"
+#  endif
+#else
+_Static_assert(ATOMIC_CHAR_LOCK_FREE == 2 && ATOMIC_SHORT_LOCK_FREE == 2 &&
+               ATOMIC_INT_LOCK_FREE == 2 && ATOMIC_LLONG_LOCK_FREE == 2,
+               "VarLed needs always-lock-free 8/16/32/64-bit atomics (shared memory cannot use a per-process lock)");
+#endif
+_Static_assert(sizeof(_Atomic uint8_t) == 1 && sizeof(_Atomic uint16_t) == 2 &&
+               sizeof(_Atomic uint32_t) == 4 && sizeof(_Atomic uint64_t) == 8,
+               "atomic types must have the same size as their plain types (no embedded lock word)");
+_Static_assert(_Alignof(_Atomic uint64_t) == 8 && _Alignof(_Atomic uint32_t) == 4,
+               "atomic types must be naturally aligned");
 
 static inline uint64_t vl_name_hash(const char *s) {   /* FNV-1a-64 over the whole name (= ADS ABI 4) */
     uint64_t h = 1469598103934665603ULL;
