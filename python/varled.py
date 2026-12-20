@@ -37,7 +37,7 @@ def _find_lib():
         return env
     here = os.path.dirname(os.path.abspath(__file__))
     for p in ("../build/libvarled.so", "./libvarled.so", "../build/libvarled.dylib",
-              "../build/varled.dll", "./varled.dll", "../build/libvarled.dll", "./libvarled.dll"):
+              "../build/varled.dll", "../build/Release/varled.dll", "../build/RelWithDebInfo/varled.dll", "./varled.dll", "../build/libvarled.dll", "./libvarled.dll"):
         full = os.path.join(here, p)
         if os.path.exists(full):
             return full

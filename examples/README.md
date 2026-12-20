@@ -36,6 +36,18 @@ On Windows use `-Dvarled.lib=..\..\build\Release\varled.dll` (MSVC) or `..\..\bu
     mvn compile exec:java -Djna.library.path=../../build -Dexec.args="read demo1"
 JNA loads `varled` as `varled.dll` on Windows, which is why the DLL is now named that.
 
+## 4. Live system monitor  (`examples/live/sysmon.py`, Python only, no extra packages)
+Two kinds of independent process share one region, with no server and no sockets:
+
+    python sysmon.py publish                 # terminal 1: writes this machine's real CPU / memory ~10x per second
+    python sysmon.py watch                   # terminal 2 (and 3, 4 ...): live dashboard, any number of them
+
+Start either side first, stop and restart either: the dashboard waits for a publisher, and shows STALE if the publisher dies.
+Add `--key secret` to both sides to lock the region (a dashboard with the wrong key is refused with VL_ERR_KEY).
+The publisher sets a 15 s idle timeout, so the region frees itself after everyone is gone (POSIX; on Windows the next
+`publish` re-attaches to a leftover region, or run `varled_ctl destroy sysmon`). The library is found automatically in
+`build/`, `build/Release/`; otherwise set `VARLED_LIB`. Windows: use a terminal that renders Unicode (Windows Terminal).
+
 ## Region lifetime
 A region outlives the process that created it: a file in `/dev/shm` on Linux, a file in `%TEMP%` on Windows
 (`varled-<name>.shm`). It stays until `destroy`. On Windows, `destroy` fails while any process has it mapped.
