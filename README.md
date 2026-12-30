@@ -8,6 +8,20 @@ read/write each other's. Storage only; ADS (messaging) cooperates through an opt
 - Self-describing: ABI version, slot size and field offsets are checked at `VarLed_Attach` (C) and attach (Python).
 - Optional text/markdown snapshot log; optional ADS bridge (`bridge/`).
 
+## Architecture
+
+### Overview
+
+![Overview](docs/diagrams/varled-overview.svg)
+
+### Consistent reads
+
+![Consistent reads](docs/diagrams/varled-read-write.svg)
+
+### ADS bridge
+
+![ADS bridge](docs/diagrams/varled-ads-bridge.svg)
+
 ## Build and test
     cmake -S . -B build [-DVL_SAN=address|thread] [-DADS_DIR=/path/to/ads]   # ADS_DIR enables the bridge
     cmake --build build && (cd build && ctest)
